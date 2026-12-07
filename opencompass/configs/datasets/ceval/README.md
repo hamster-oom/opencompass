@@ -1,5 +1,23 @@
 # C-Eval
 
+## Optional option-aware generation scoring
+
+The default `ceval_gen` configuration uses the first uppercase character
+as the predicted answer. This protocol remains unchanged. For chat models
+that return explanations before the answer, `ceval_gen_option` keeps the
+same five-shot prompts and validation split but uses the existing
+`first_option_postprocess` with options `ABCD` and `cushion=False`.
+
+```bash
+python3 run.py --models hf_internlm2_chat_7b --datasets ceval_gen_option --work-dir outputs/ceval_option
+```
+
+For example, `CPU 是中央处理器，因此答案是 B。` is scored as B by
+this alternative rather than C. This is still heuristic extraction, not
+an unambiguous final-answer parser. Use a separate work directory and report
+which configuration was used: scores from the two extraction protocols
+are not necessarily comparable. Do not mix both variants in one run.
+
 ```bash
 python3 run.py --models hf_internlm2_7b --datasets ceval_internal_ppl_93e5ce --debug
 python3 run.py --models hf_internlm2_chat_7b --datasets ceval_internal_gen_2daf24 --debug
