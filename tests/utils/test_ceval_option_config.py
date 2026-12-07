@@ -29,18 +29,26 @@ class TestCEvalOptionConfig(unittest.TestCase):
             self.assertEqual(original.infer_cfg.retriever.fix_id_list,
                              alternative.infer_cfg.retriever.fix_id_list)
 
+    @staticmethod
+    def _processor_name(processor):
+        return processor.rsplit('.', 1)[-1] if isinstance(processor, str) else processor.__name__
+
     def test_default_and_alternative_processors(self):
         for original, alternative in zip(self.default, self.alternative):
             original_processor = original.eval_cfg.pred_postprocessor
             alternative_processor = alternative.eval_cfg.pred_postprocessor
-            self.assertEqual(original_processor.type, first_capital_postprocess)
-            self.assertEqual(alternative_processor.type, first_option_postprocess)
+            self.assertEqual(self._processor_name(original_processor.type), 'first_capital_postprocess')
+            self.assertEqual(self._processor_name(alternative_processor.type), 'first_option_postprocess')
             self.assertEqual(alternative_processor.options, 'ABCD')
             self.assertFalse(alternative_processor.cushion)
 
     def test_option_aware_extraction(self):
         processor = self.alternative[0].eval_cfg.pred_postprocessor
         kwargs = {k: v for k, v in processor.items() if k != 'type'}
+        fn = processor.type
+        if isinstance(fn, str):
+            self.assertEqual(self._processor_name(fn), 'first_option_postprocess')
+            fn = first_option_postprocess
         cases = [
             ('CPU 是中央处理器，因此答案是 B。', 'C', 'B'),
             ('Based on the explanation, the answer is D.', 'B', 'D'),
@@ -53,7 +61,7 @@ class TestCEvalOptionConfig(unittest.TestCase):
         for response, old, new in cases:
             with self.subTest(response=response):
                 self.assertEqual(first_capital_postprocess(response), old)
-                self.assertEqual(processor.type(response, **kwargs), new)
+                self.assertEqual(fn(response, **kwargs), new)
 
 
 if __name__ == '__main__':
